@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DOC_PROCESSOR_URL=http://doc-processor:8001
+      - EMBEDDING_URL=http://embedding-service:8002
+      - EXTRACTION_URL=http://extraction-service:8003
+      - QA_URL=http://qa-service:8004
+    depends_on:
+      - doc-processor
+      - embedding-service
+      - extraction-service
+      - qa-service
+
+  doc-processor:
+    build: ./services/doc-processor
+    ports:
+      - "8001:8001"
+    environment:
+      - PORT=8001
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL=gemini-2.0-flash
+
+  embedding-service:
+    build: ./services/embedding-service
+    ports:
+      - "8002:8002"
+    environment:
+      - PORT=8002
+
+  extraction-service:
+    build: ./services/extraction-service
+    ports:
+      - "8003:8003"
+    environment:
+      - PORT=8003
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=llama-3.3-70b-versatile
+      - MOCK_LLM=false
+      - EMBEDDING_SERVICE_URL=http://embedding-service:8002
+
+  qa-service:
+    build: ./services/qa-service
+    ports:
+      - "8004:8004"
+    environment:
+      - PORT=8004
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=llama-3.3-70b-versatile
+      - MOCK_LLM=false
+      - EMBEDDING_SERVICE_URL=http://embedding-service:8002
+    depends_on:
+      - embedding-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3000
